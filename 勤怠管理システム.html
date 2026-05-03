@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="勤怠管理">
+<title>勤怠管理システム</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f5f7fa;--bg3:#eef1f5;
+  --text:#1a1a1a;--text2:#6b7280;--text3:#9ca3af;
+  --border:#e5e7eb;--border2:#d1d5db;
+  --blue:#0c447c;--blue-lt:#e6f1fb;--blue-md:#b5d4f4;
+  --green:#1a7a4a;--green-lt:#e8f5e9;
+  --red:#c0392b;--red-lt:#fcebeb;
+  --orange:#d97706;--orange-lt:#fef3c7;
+  --radius:14px;--radius-sm:10px;--radius-xs:8px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+    --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+    --border:#38383a;--border2:#48484a;
+    --blue-lt:#0c2a4a;--blue-md:#1a3f6f;
+    --green-lt:#0a2a1a;--red-lt:#2a0a0a;--orange-lt:#2a1a00;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg2);color:var(--text);min-height:100vh}
+.app{max-width:440px;margin:0 auto;padding:12px 12px 48px}
+
+/* ── ナビ ── */
+.nav{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:5px;gap:3px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.nb{flex:1;height:54px;border:none;border-radius:var(--radius-sm);background:transparent;font-size:10px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;transition:all .15s}
+.nb svg{width:20px;height:20px;stroke-width:2;fill:none;stroke:currentColor}
+.nb.on{background:var(--blue);color:#fff}
+.page{display:none}.page.on{display:block}
+
+/* ── カード ── */
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+
+/* ── 時計 ── */
+.clk-box{background:var(--blue);border-radius:var(--radius);padding:20px 16px;margin-bottom:14px;text-align:center}
+.clk-t{font-size:52px;font-weight:300;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:2px;line-height:1}
+.clk-d{font-size:14px;color:var(--blue-md);margin-top:6px}
+
+/* ── 従業員タイル ── */
+.emp-section-lbl{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;display:block}
+.emp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.emp-tile{min-height:76px;border:2.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:all .15s;position:relative;padding:10px 6px}
+.emp-tile:active{transform:scale(.96)}
+.emp-tile.sel{border-color:var(--blue);background:var(--blue-lt)}
+.tile-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff;flex-shrink:0}
+.tile-name{font-size:13px;font-weight:600;color:var(--text);text-align:center;line-height:1.3}
+.tile-role{font-size:10px;color:var(--text2)}
+.emp-tile.sel .tile-name{color:var(--blue)}
+.tile-dot{width:9px;height:9px;border-radius:50%;position:absolute;top:8px;right:10px;background:var(--border2)}
+.tile-dot.in{background:#1a7a4a}
+.tile-dot.brk{background:#d97706}
+
+/* ── トースト ── */
+.toast{padding:12px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;margin-bottom:10px;display:none;border-left:4px solid}
+.tok{background:var(--green-lt);color:#0d5c35;border-color:#1a7a4a}
+.twarn{background:var(--orange-lt);color:#633806;border-color:#d97706}
+.terr{background:var(--red-lt);color:#791f1f;border-color:#c0392b}
+
+/* ── ステータス ── */
+.sr{display:flex;align-items:center;gap:10px;padding:8px 0;margin-bottom:10px}
+.sdot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:var(--border2);transition:background .3s}
+.stext{font-size:16px;font-weight:600;color:var(--text)}
+.ssub{font-size:12px;color:var(--text2);margin-left:auto}
+
+/* ── アクションボタン ── */
+.abtn{width:100%;height:64px;border:none;border-radius:var(--radius-sm);font-size:19px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;transition:all .12s;letter-spacing:.5px}
+.abtn:active{transform:scale(.97)}
+.abtn:disabled{background:var(--bg3)!important;color:var(--text3)!important;cursor:not-allowed;border:1px solid var(--border)}
+.b-in{background:var(--green);color:#fff}
+.b-out{background:var(--red);color:#fff}
+.b-brk{background:var(--orange);color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.paid-btn{width:100%;height:58px;border:2.5px solid var(--blue);border-radius:var(--radius-sm);background:var(--blue-lt);color:var(--blue);font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;transition:all .12s}
+.paid-btn:disabled{border-color:var(--border2);background:var(--bg3);color:var(--text3);cursor:not-allowed}
+.paid-btn:not(:disabled):active{transform:scale(.97)}
+
+/* ── 統計カード ── */
+.sc{background:var(--bg2);border-radius:var(--radius-sm);padding:14px 12px;text-align:center;border:1px solid var(--border)}
+.slbl{font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.sval{font-size:24px;font-weight:600}
+
+/* ── フォーム ── */
+.fi{width:100%;height:50px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:0 14px;font-size:16px;background:var(--bg);color:var(--text);margin-bottom:12px;-webkit-appearance:none;appearance:none;transition:border-color .15s}
+.fi:focus{outline:none;border-color:var(--blue)}
+.fl{font-size:13px;color:var(--text2);font-weight:600;display:block;margin-bottom:5px}
+.sec{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.chk{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.chk input{width:22px;height:22px;cursor:pointer;accent-color:var(--blue)}
+.chk label{font-size:15px;color:var(--text)}
+
+/* ── 管理者バー ── */
+.adm-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#faeeda;border:1.5px solid #fac775;border-radius:var(--radius-sm);margin-bottom:12px}
+.adm-lbl{font-size:14px;font-weight:600;color:#633806}
+.lock-btn{height:36px;padding:0 18px;border:none;border-radius:var(--radius-xs);font-size:13px;font-weight:600;cursor:pointer;background:#d97706;color:#fff;transition:opacity .15s}
+.lock-btn:hover{opacity:.88}
+
+/* ── 管理者タブ ── */
+.adm-tabs{display:flex;gap:4px;background:var(--bg3);border-radius:var(--radius-sm);padding:4px;margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.atab{flex:1;min-width:54px;height:42px;border:none;border-radius:var(--radius-xs);font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s;white-space:nowrap;padding:0 4px}
+.atab.on{background:var(--bg);color:var(--blue);border:1px solid var(--blue-md);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.asub{display:none}.asub.on{display:block}
+
+/* ── フィルター・セレクト ── */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fsel{width:100%;height:46px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:0 12px;font-size:14px;background:var(--bg);color:var(--text);-webkit-appearance:none;appearance:none}
+.fsel:focus{outline:none;border-color:var(--blue)}
+
+/* ── ボタン系 ── */
+.add-btn{width:100%;height:54px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius-sm);font-size:17px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.add-btn:hover{opacity:.88}
+.add-btn:active{transform:scale(.98)}
+.del-btn-sm{height:34px;padding:0 12px;border:none;border-radius:var(--radius-xs);background:var(--red-lt);color:var(--red);font-size:13px;font-weight:500;cursor:pointer;flex-shrink:0}
+.csv-btn{width:100%;height:52px;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;transition:opacity .15s}
+.csv-btn:hover{opacity:.88}
+
+/* ── 従業員カード ── */
+.ec{display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg2);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff;flex-shrink:0}
+.ei{flex:1;min-width:0}
+.en{font-size:15px;font-weight:600;color:var(--text)}
+.ed{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.5}
+
+/* ── 記録アイテム ── */
+.ri{padding:13px 16px;border-bottom:1px solid var(--border)}
+.ri:last-child{border-bottom:none}
+.rt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.rn{font-size:14px;font-weight:600;color:var(--text)}
+.rh{font-size:16px;font-weight:600;color:var(--blue)}
+.rtime-box{background:var(--bg2);border-radius:var(--radius-xs);padding:6px 10px;margin-top:6px;border:1px solid var(--border)}
+.rtime{font-size:13px;font-weight:500;color:var(--text);display:block;margin-bottom:2px}
+.rsub{font-size:11px;color:var(--text2)}
+.bdg{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;margin-left:6px}
+
+/* ── 給与 ── */
+.ph{border-radius:var(--radius-sm);padding:16px;margin-bottom:12px;color:#fff}
+.pn{font-size:18px;font-weight:600;margin-bottom:3px}
+.ps{font-size:12px;opacity:.8;line-height:1.5}
+.pr{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:14px}
+.pr:last-child{border-bottom:none}
+.pl{color:var(--text2)}
+.pa{font-weight:600;color:var(--text)}
+.ptot{font-size:18px;color:#27500a;font-weight:700}
+.pded{color:var(--red)}
+.ibadge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;margin:2px 4px 2px 0}
+.iyes{background:var(--green-lt);color:#0d5c35}
+.ino{background:var(--bg3);color:var(--text2)}
+
+/* ── 修正リスト ── */
+.er{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.er:last-child{border-bottom:none}
+.erinfo{flex:1;min-width:0}
+.erd{font-size:13px;font-weight:600;color:var(--text)}
+.ers{font-size:11px;color:var(--text2);margin-top:3px}
+.edit-btn{height:34px;padding:0 14px;border:1.5px solid var(--border2);border-radius:var(--radius-xs);background:var(--bg2);font-size:12px;font-weight:500;cursor:pointer;color:var(--text);white-space:nowrap}
+
+/* ── 特殊打刻 ── */
+.adm-spec-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.adm-spec{height:54px;border:2px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s}
+.adm-spec:active{transform:scale(.97)}
+.as-early{border-color:#d97706;color:#633806;background:#fef3c7}
+.as-late{border-color:#7b1fa2;color:#4a148c;background:#f3e5f5}
+.as-absent{border-color:#c0392b;color:#791f1f;background:#fcebeb}
+.as-holiday{border-color:#0f6e56;color:#085041;background:#e1f5ee}
+.as-comp{border-color:#5f5e5a;color:#2c2c2a;background:#f1efe8}
+.as-paid{border-color:var(--blue);color:var(--blue);background:var(--blue-lt)}
+
+/* ── 共有 ── */
+.share-url{font-size:12px;color:#4a148c;word-break:break-all;background:var(--bg2);padding:10px;border-radius:var(--radius-xs);margin:10px 0;font-family:monospace;border:1px solid var(--border)}
+.copy-btn{width:100%;height:44px;border:none;border-radius:var(--radius-xs);background:#7b1fa2;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+
+/* ── パスワード ── */
+.pw-area{text-align:center;padding:24px 16px}
+.pw-note{font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.7}
+
+/* ── カレンダー ── */
+.cal-wrap{background:var(--bg2);border-radius:var(--radius-sm);padding:14px;margin-bottom:12px;border:1px solid var(--border)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-nav button{width:38px;height:38px;border:1px solid var(--border2);border-radius:var(--radius-xs);background:var(--bg);color:var(--text);font-size:20px;cursor:pointer}
+.cal-title{font-size:15px;font-weight:600;color:var(--text)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-hd{text-align:center;font-size:11px;font-weight:700;color:var(--text2);padding:5px 0}
+.cd{height:38px;border-radius:var(--radius-xs);border:none;background:transparent;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);width:100%;transition:background .1s}
+.cd.oth{color:var(--text3);cursor:default}
+.cd.tdy{background:var(--blue-lt);color:var(--blue);font-weight:600}
+.cd.sel{background:var(--blue);color:#fff;font-weight:700}
+.cd.sun{color:#c0392b}.cd.sat{color:var(--blue)}
+.cd.sel.sun,.cd.sel.sat{color:#fff}
+.cd:not(.oth):not(.sel):hover{background:var(--bg3)}
+
+/* ── 時間ボタン ── */
+.hr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.hr-btn{height:52px;border:2.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);font-size:16px;font-weight:600;cursor:pointer;color:var(--text);transition:all .12s}
+.hr-btn:active{transform:scale(.95)}
+.hr-btn.sel{border-color:var(--blue);background:var(--blue);color:#fff}
+
+/* ── セレクト（修正用） ── */
+.tsel{height:46px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;background:var(--bg);color:var(--text);-webkit-appearance:none;appearance:none;width:100%;transition:border-color .15s}
+.tsel:focus{outline:none;border-color:var(--blue)}
+
+/* ── モーダル（完全不透明・全面白） ── */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal-sheet{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 16px 40px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;border-top:1px solid var(--border);box-shadow:0 -4px 24px rgba(0,0,0,.18)}
+.modal-drag{width:44px;height:5px;background:var(--border2);border-radius:3px;margin:0 auto 18px}
+.modal-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:16px;text-align:center}
+.mbtn{width:100%;height:52px;border:none;border-radius:var(--radius-sm);font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;transition:opacity .15s}
+.mbtn:hover{opacity:.88}
+.mbtn:active{transform:scale(.97)}
+.m-save{background:var(--blue);color:#fff}
+.m-del{background:var(--red);color:#fff}
+.m-cancel{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+
+.empty{text-align:center;padding:32px;color:var(--text2);font-size:14px}
+@media(max-width:360px){.clk-t{font-size:44px}.abtn{font-size:17px;height:58px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="nav">
+  <button class="nb on" onclick="go('tc',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>打刻
+  </button>
+  <button class="nb" onclick="go('rec',this)">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>記録
+  </button>
+  <button class="nb" onclick="go('adm',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>管理者
+  </button>
+</nav>
+
+<!-- 打刻 -->
+<div id="page-tc" class="page on">
+  <div class="clk-box">
+    <div class="clk-t" id="clk">--:--:--</div>
+    <div class="clk-d" id="clkd"></div>
+  </div>
+  <span class="emp-section-lbl">従業員を選んでタップ</span>
+  <div class="emp-grid" id="emp-tiles"></div>
+  <div id="toast-tc" class="toast"></div>
+  <div class="sr">
+    <div class="sdot" id="sdot"></div>
+    <div class="stext" id="stext">未打刻</div>
+    <div class="ssub" id="ssub"></div>
+  </div>
+  <button class="abtn b-in" id="btn-in" onclick="clockIn()" disabled>▶ 出勤</button>
+  <div class="g2">
+    <button class="abtn b-brk" id="btn-brk" onclick="togBrk()" disabled style="height:58px;font-size:16px;margin:0">⏸ 休憩 開始</button>
+    <button class="abtn b-out" id="btn-out" onclick="clockOut()" disabled style="height:58px;font-size:16px;margin:0">⏹ 退勤</button>
+  </div>
+  <button class="paid-btn" id="btn-paid" onclick="openPaidModal()" disabled style="margin-top:10px">
+    📅 有給休暇を申請する
+  </button>
+  <div class="g2">
+    <div class="sc"><div class="slbl">本日の勤務</div><div class="sval" style="color:var(--blue)" id="m-today">0.0h</div></div>
+    <div class="sc"><div class="slbl">今月の日数</div><div class="sval" id="m-days">0日</div></div>
+  </div>
+  <div class="sc"><div class="slbl">今月の総勤務時間</div><div class="sval" id="m-total" style="color:var(--green)">0.0h</div></div>
+</div>
+
+<!-- 記録 -->
+<div id="page-rec" class="page">
+  <div class="fg">
+    <select class="fsel" id="rec-emp" onchange="renderRec()"><option value="all">全員</option></select>
+    <input type="month" class="fsel" id="rec-mon" onchange="renderRec()" />
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div id="rec-body"><div class="empty">記録がありません</div></div>
+  </div>
+</div>
+
+<!-- 管理者 -->
+<div id="page-adm" class="page">
+  <div class="adm-bar">
+    <div>
+      <div class="adm-lbl">管理者モード</div>
+      <div style="font-size:11px;color:#854f0b;margin-top:2px" id="adm-st">ロック中</div>
+    </div>
+    <button class="lock-btn" id="adm-btn" onclick="togAdm()">ロック解除</button>
+  </div>
+
+  <div id="adm-locked" class="card">
+    <div class="pw-area">
+      <div class="pw-note">管理者パスワードを入力してください<br><span style="font-size:12px;color:#9ca3af">初期パスワード: admin1234</span></div>
+      <input class="fi" id="adm-pw" type="password" placeholder="パスワードを入力" style="text-align:center;margin-bottom:10px">
+      <button class="add-btn" onclick="loginAdm()">🔓 ロック解除</button>
+    </div>
+  </div>
+
+  <div id="adm-panel" style="display:none">
+    <div class="adm-tabs">
+      <button class="atab on" onclick="switchTab('emp',this)">従業員</button>
+      <button class="atab" onclick="switchTab('spec',this)">特殊打刻</button>
+      <button class="atab" onclick="switchTab('pay',this)">給与</button>
+      <button class="atab" onclick="switchTab('edit',this)">修正</button>
+      <button class="atab" onclick="switchTab('exp',this)">出力</button>
+    </div>
+
+    <!-- 従業員タブ -->
+    <div class="asub on" id="asub-emp">
+      <div class="card">
+        <div class="sec" style="margin-bottom:12px">従業員を追加</div>
+        <label class="fl">氏名（必須）</label>
+        <input class="fi" id="s-name" placeholder="例：山田 太郎" type="text">
+        <div class="g2">
+          <div><label class="fl">役職</label><input class="fi" id="s-role" placeholder="スタッフ" style="margin:0"></div>
+          <div><label class="fl">時給（円）</label><input class="fi" id="s-wage" type="number" inputmode="numeric" value="1200" style="margin:0"></div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="g2">
+          <div><label class="fl">月給（0=時給制）</label><input class="fi" id="s-sal" type="number" inputmode="numeric" value="0" style="margin:0"></div>
+          <div><label class="fl">所定時間/月(h)</label><input class="fi" id="s-std" type="number" inputmode="numeric" value="160" style="margin:0"></div>
+        </div>
+        <div style="height:10px"></div>
+        <label class="fl">週所定時間(h)</label>
+        <input class="fi" id="s-wk" type="number" inputmode="numeric" value="40" style="margin-bottom:12px">
+        <div class="sec">社会保険（週30h以上=社保・厚年、週20h以上=雇保）</div>
+        <div class="chk"><input type="checkbox" id="s-hi" checked><label for="s-hi">健康保険 加入</label></div>
+        <div class="chk"><input type="checkbox" id="s-pi" checked><label for="s-pi">厚生年金 加入</label></div>
+        <div class="chk"><input type="checkbox" id="s-ei" checked><label for="s-ei">雇用保険 加入</label></div>
+        <button class="add-btn" onclick="addEmp()">+ 従業員を追加する</button>
+        <div id="toast-emp" class="toast" style="margin-top:10px"></div>
+      </div>
+      <div class="card" style="padding:14px">
+        <div class="sec" style="margin-bottom:12px">登録中の従業員</div>
+        <div id="emp-list"></div>
+      </div>
+    </div>
+
+    <!-- 特殊打刻タブ -->
+    <div class="asub" id="asub-spec">
+      <div class="card">
+        <div class="sec" style="margin-bottom:12px">特殊打刻を登録</div>
+        <div class="fg" style="margin-bottom:10px">
+          <select class="fsel" id="spec-emp"><option value="">▼ 従業員</option></select>
+          <input type="date" class="fsel" id="spec-date">
+        </div>
+        <div class="adm-spec-wrap">
+          <button class="adm-spec as-early" onclick="admSpec('early')">早退</button>
+          <button class="adm-spec as-late" onclick="admSpec('late')">遅刻</button>
+          <button class="adm-spec as-absent" onclick="admSpec('absent')">欠勤</button>
+          <button class="adm-spec as-holiday" onclick="admSpec('holiday')">祝日休日</button>
+          <button class="adm-spec as-comp" onclick="admSpec('comp')">振替休日</button>
+          <button class="adm-spec as-paid" onclick="admSpec('paid')">有給休暇</button>
+        </div>
+        <div id="toast-spec" class="toast"></div>
+      </div>
+    </div>
+
+    <!-- 給与タブ -->
+    <div class="asub" id="asub-pay">
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">給与計算</div>
+        <div class="fg" style="margin-bottom:10px">
+          <select class="fsel" id="pay-sel" onchange="calcPay()"><option value="">▼ 従業員</option></select>
+          <input type="month" class="fsel" id="pay-mon" onchange="calcPay()">
+        </div>
+        <div id="pay-result"><div class="empty">従業員と月を選択してください</div></div>
+      </div>
+    </div>
+
+    <!-- 修正タブ -->
+    <div class="asub" id="asub-edit">
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">打刻記録を修正</div>
+        <div class="fg" style="margin-bottom:10px">
+          <select class="fsel" id="adm-emp" onchange="renderAdmRec()"><option value="all">全員</option></select>
+          <input type="month" class="fsel" id="adm-mon" onchange="renderAdmRec()">
+        </div>
+        <div id="adm-rec"></div>
+      </div>
+    </div>
+
+    <!-- 出力タブ -->
+    <div class="asub" id="asub-exp">
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">データ出力 / 共有</div>
+        <div class="fg" style="margin-bottom:10px">
+          <select class="fsel" id="exp-emp"><option value="all">全員</option></select>
+          <input type="month" class="fsel" id="exp-mon">
+        </div>
+        <button class="csv-btn" style="background:#27500a;color:#fff" onclick="exportCSV()">📄 CSV ダウンロード</button>
+        <button class="csv-btn" style="background:#791f1f;color:#fff" onclick="exportPDF()">📑 PDF レポート出力</button>
+        <button class="csv-btn" style="background:#4a148c;color:#fff" onclick="shareApp()">🔗 このアプリを共有する</button>
+        <div id="toast-exp" class="toast"></div>
+        <div id="share-area" style="display:none;margin-top:10px">
+          <div style="background:#f3e5f5;border:2px solid #7b1fa2;border-radius:var(--radius-sm);padding:14px">
+            <div style="font-size:13px;font-weight:600;color:#4a148c;margin-bottom:6px">📱 共有URL</div>
+            <div class="share-url" id="share-url"></div>
+            <button class="copy-btn" onclick="copyUrl()">URLをコピーする</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">パスワード変更</div>
+        <label class="fl">新しいパスワード</label>
+        <input class="fi" id="pw1" type="password" placeholder="新しいパスワード">
+        <label class="fl">確認用（再入力）</label>
+        <input class="fi" id="pw2" type="password" placeholder="もう一度入力" style="margin:0 0 10px">
+        <button class="add-btn" onclick="chgPw()">パスワードを変更する</button>
+        <div id="toast-adm" class="toast" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 有給モーダル -->
+<div class="modal-overlay" id="paid-modal">
+  <div class="modal-sheet">
+    <div class="modal-drag"></div>
+    <div class="modal-title">📅 有給休暇の申請</div>
+    <div class="sec" style="margin-bottom:10px">日付を選択してください</div>
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button onclick="calNav(-1)">‹</button>
+        <span class="cal-title" id="cal-title"></span>
+        <button onclick="calNav(1)">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div id="picked-lbl" style="font-size:14px;color:var(--text2);margin-bottom:12px;text-align:center;font-weight:500">日付を選んでください</div>
+    <div class="sec" style="margin-bottom:10px">取得時間を選択（1h〜8h）</div>
+    <div class="hr-grid" id="hr-grid"></div>
+    <div id="toast-paid" class="toast"></div>
+    <button class="mbtn m-save" onclick="submitPaid()">✓ 申請する</button>
+    <button class="mbtn m-cancel" onclick="closePaidModal()">キャンセル</button>
+  </div>
+</div>
+
+<!-- 修正モーダル -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-sheet">
+    <div class="modal-drag"></div>
+    <div class="modal-title">✏️ 打刻を修正</div>
+    <div id="edit-fields"></div>
+    <button class="mbtn m-save" onclick="saveEdit()">✓ 保存する</button>
+    <button class="mbtn m-del" onclick="deleteRec()">🗑 この記録を削除する</button>
+    <button class="mbtn m-cancel" onclick="closeEdit()">キャンセル</button>
+  </div>
+</div>
+
+<script>
+const AC=['#1565c0','#1a7a4a','#c0392b','#7b1fa2','#d97706','#0288d1','#37474f','#0f6e56','#a32d2d'];
+const gc=i=>AC[i%AC.length];
+const q=id=>document.getElementById(id);
+
+let emps=[],recs=[],sess={},isAdm=false,admPw='admin1234',editId=null;
+let calY=new Date().getFullYear(),calM=new Date().getMonth();
+let pickedDate='',pickedHour=8,selId='';
+
+try{emps=JSON.parse(localStorage.getItem('kintai_emps')||'[]')}catch(e){}
+try{recs=JSON.parse(localStorage.getItem('kintai_recs')||'[]')}catch(e){}
+try{admPw=localStorage.getItem('kintai_pw')||'admin1234'}catch(e){}
+
+if(!emps.length){
+  emps=[
+    {id:'e1',name:'山田 太郎',role:'正社員',wage:1500,sal:0,std:160,wk:40,hi:true,pi:true,ei:true},
+    {id:'e2',name:'佐藤 花子',role:'パート',wage:1200,sal:0,std:80,wk:20,hi:false,pi:false,ei:true},
+    {id:'e3',name:'鈴木 一郎',role:'MGR',wage:0,sal:300000,std:160,wk:40,hi:true,pi:true,ei:true},
+  ];
+  save();
+}
+
+function save(){
+  try{localStorage.setItem('kintai_emps',JSON.stringify(emps))}catch(e){}
+  try{localStorage.setItem('kintai_recs',JSON.stringify(recs))}catch(e){}
+  try{localStorage.setItem('kintai_pw',admPw)}catch(e){}
+}
+
+const n0=new Date();
+const mDef=n0.getFullYear()+'-'+(n0.getMonth()+1).toString().padStart(2,'0');
+const tDef=n0.toISOString().slice(0,10);
+
+function go(pg,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  q('page-'+pg).classList.add('on');btn.classList.add('on');
+  if(pg==='rec')renderRec();
+  if(pg==='adm'&&isAdm){syncAdmSels();renderAdmRec();calcPay();}
+}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.atab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.asub').forEach(s=>s.classList.remove('on'));
+  btn.classList.add('on');q('asub-'+id).classList.add('on');
+  if(id==='edit')renderAdmRec();
+  if(id==='pay')calcPay();
+}
+
+function initSels(){
+  const cfg=[['rec-emp',true],['adm-emp',true],['spec-emp',false],['pay-sel',false],['exp-emp',true]];
+  cfg.forEach(([id,hasAll])=>{
+    const el=q(id);if(!el)return;
+    const cur=el.value;
+    el.innerHTML=hasAll?'<option value="all">全員</option>':'<option value="">▼ 選択してください</option>';
+    emps.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;if(e.id===cur)o.selected=true;el.appendChild(o);});
+  });
+  renderEmpTiles();
+}
+
+function syncAdmSels(){
+  initSels();
+  try{q('adm-mon').value=mDef}catch(e){}
+  try{q('exp-mon').value=mDef}catch(e){}
+  try{q('spec-date').value=tDef}catch(e){}
+}
+
+function showT(id,msg,type){
+  const el=q(id);if(!el)return;
+  el.textContent=msg;el.className='toast t'+(type||'ok');el.style.display='block';
+  setTimeout(()=>{el.style.display='none'},3500);
+}
+
+function nowISO(){return new Date().toISOString()}
+function fmtT(iso){if(!iso)return '--';const d=new Date(iso);return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+function fmtD(s){if(!s)return '';const p=s.includes('T')?s.slice(0,10):s;const[,m,d]=p.split('-');return m+'/'+(+d)}
+function diffH(a,b){return Math.round((new Date(b)-new Date(a))/36000)/100}
+function rndQ(h){return Math.round(h*4)/4}
+
+function renderEmpTiles(){
+  const grid=q('emp-tiles');if(!grid)return;
+  if(!emps.length){
+    grid.innerHTML='<div style="grid-column:span 2;text-align:center;padding:24px;color:var(--text2);font-size:14px">管理者タブから従業員を登録してください</div>';
+    return;
+  }
+  grid.innerHTML=emps.map((e,i)=>{
+    const s=sess[e.id]||{};
+    const state=s.in&&!s.out?(s.bs?'brk':'in'):'out';
+    const isSel=selId===e.id;
+    return `<div class="emp-tile${isSel?' sel':''}" onclick="selectEmp('${e.id}')">
+      <div class="tile-dot ${state}"></div>
+      <div class="tile-av" style="background:${gc(i)}">${e.name.slice(0,1)}</div>
+      <div class="tile-name">${e.name}</div>
+      <div class="tile-role">${e.role}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectEmp(id){
+  selId=id;renderEmpTiles();
+  const bi=q('btn-in'),bo=q('btn-out'),bb=q('btn-brk'),bp=q('btn-paid');
+  bp.disabled=false;
+  const s=sess[id]||{};
+  if(s.in&&!s.out){
+    bi.disabled=true;bo.disabled=false;bb.disabled=false;
+    bb.textContent=s.bs?'⏸ 休憩 終了':'⏸ 休憩 開始';
+    setStatus(s.bs?'brk':'in','出勤 '+fmtT(s.in));
+  } else {
+    bi.disabled=false;bo.disabled=true;bb.disabled=true;setStatus('out');
+  }
+  updateMet(id);
+}
+
+function setStatus(state,sub){
+  q('sdot').style.background=state==='in'?'#1a7a4a':state==='brk'?'#d97706':'var(--border2)';
+  q('stext').textContent=state==='in'?'出勤中':state==='brk'?'休憩中':'未打刻';
+  q('ssub').textContent=sub||'';
+}
+
+function clockIn(){
+  const id=selId;if(!id){showT('toast-tc','従業員を選択してください','err');return}
+  if(recs.find(r=>r.empId===id&&r.date===tDef&&r.type==='normal'&&r.inTime&&!r.outTime)){showT('toast-tc','すでに出勤記録があります','warn');return}
+  if(sess[id]&&sess[id].in&&!sess[id].out){showT('toast-tc','すでに出勤中です','warn');return}
+  sess[id]={in:nowISO(),out:null,bt:0,bs:null};
+  showT('toast-tc','出勤打刻しました');selectEmp(id);renderEmpTiles();
+}
+
+function clockOut(){
+  const id=selId;const s=sess[id];if(!s||!s.in)return;
+  if(s.bs){s.bt=(s.bt||0)+diffH(s.bs,nowISO());s.bs=null}
+  s.out=nowISO();
+  const raw=diffH(s.in,s.out)-(s.bt||0);
+  const worked=rndQ(Math.max(0,raw));
+  const otH=worked>8?Math.round((worked-8)*100)/100:0;
+  const emp=emps.find(e=>e.id===id);
+  recs.push({id:'r'+Date.now(),empId:id,empName:emp?emp.name:'',date:s.in.slice(0,10),
+    inTime:s.in,outTime:s.out,brkH:Math.round((s.bt||0)*100)/100,worked,otH,type:'normal',note:''});
+  save();delete sess[id];
+  showT('toast-tc','退勤しました。実労働 '+worked+'h');selectEmp(id);renderEmpTiles();renderRec();updateMet(id);
+}
+
+function togBrk(){
+  const id=selId;const s=sess[id];if(!s)return;
+  const bb=q('btn-brk');
+  if(s.bs){
+    s.bt=(s.bt||0)+diffH(s.bs,nowISO());s.bs=null;
+    bb.textContent='⏸ 休憩 開始';setStatus('in');showT('toast-tc','休憩終了しました');
+  } else {
+    s.bs=nowISO();bb.textContent='⏸ 休憩 終了';setStatus('brk');showT('toast-tc','休憩開始しました','warn');
+  }
+  renderEmpTiles();
+}
+
+function updateMet(id){
+  const nd=new Date(),ts=nd.toISOString().slice(0,10);
+  const ms=nd.getFullYear()+'-'+(nd.getMonth()+1).toString().padStart(2,'0');
+  if(!id){q('m-today').textContent='0.0h';q('m-days').textContent='0日';q('m-total').textContent='0.0h';return}
+  let tH=recs.filter(r=>r.empId===id&&r.date===ts).reduce((s,r)=>s+(r.worked||0),0);
+  const s=sess[id];
+  if(s&&s.in&&!s.out){
+    const base=diffH(s.in,nowISO());
+    const bk=(s.bt||0)+(s.bs?diffH(s.bs,nowISO()):0);
+    tH+=Math.max(0,rndQ(base-bk));
+  }
+  const mr=recs.filter(r=>r.empId===id&&r.date.startsWith(ms));
+  const days=new Set(mr.map(r=>r.date)).size;
+  const total=Math.round(mr.reduce((s,r)=>s+(r.worked||0),0)*10)/10;
+  q('m-today').textContent=Math.round(tH*10)/10+'h';
+  q('m-days').textContent=days+'日';
+  q('m-total').textContent=total+'h';
+}
+
+const specLabel={paid:'有給休暇',early:'早退',late:'遅刻',absent:'欠勤',holiday:'祝日休日',comp:'振替休日'};
+const typeBdg={
+  normal:'',
+  paid:'<span class="bdg" style="background:#e6f1fb;color:#0c447c">有給</span>',
+  early:'<span class="bdg" style="background:#fef3c7;color:#633806">早退</span>',
+  late:'<span class="bdg" style="background:#f3e5f5;color:#4a148c">遅刻</span>',
+  absent:'<span class="bdg" style="background:#fcebeb;color:#791f1f">欠勤</span>',
+  holiday:'<span class="bdg" style="background:#e1f5ee;color:#085041">祝日</span>',
+  comp:'<span class="bdg" style="background:#f1efe8;color:#2c2c2a">振替</span>'
+};
+
+function openPaidModal(){
+  if(!selId){showT('toast-tc','従業員を選択してください','err');return}
+  pickedDate='';pickedHour=8;
+  q('paid-modal').classList.add('show');
+  renderCal();renderHrGrid();
+  q('picked-lbl').textContent='日付を選んでください';
+}
+function closePaidModal(){q('paid-modal').classList.remove('show')}
+
+function calNav(d){calM+=d;if(calM>11){calM=0;calY++}else if(calM<0){calM=11;calY--}renderCal()}
+
+function renderCal(){
+  const mN=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  q('cal-title').textContent=calY+'年 '+mN[calM];
+  const fd=new Date(calY,calM,1).getDay();
+  const ld=new Date(calY,calM+1,0).getDate();
+  const today=new Date().toISOString().slice(0,10);
+  let h=['日','月','火','水','木','金','土'].map((d,i)=>`<div class="cal-hd" style="${i===0?'color:#c0392b':i===6?'color:var(--blue)':''}">${d}</div>`).join('');
+  for(let i=0;i<fd;i++)h+=`<div class="cd oth"></div>`;
+  for(let d=1;d<=ld;d++){
+    const ds=calY+'-'+(calM+1).toString().padStart(2,'0')+'-'+d.toString().padStart(2,'0');
+    const dow=(fd+d-1)%7;
+    const cls=['cd',ds===today?'tdy':'',ds===pickedDate?'sel':'',dow===0?'sun':dow===6?'sat':''].filter(Boolean).join(' ');
+    h+=`<div class="${cls}" onclick="pickDate('${ds}')">${d}</div>`;
+  }
+  q('cal-grid').innerHTML=h;
+}
+
+function pickDate(ds){
+  pickedDate=ds;
+  const dow=['日','月','火','水','木','金','土'][new Date(ds).getDay()];
+  const[y,m,d]=ds.split('-');
+  q('picked-lbl').textContent='✓ '+y+'年'+m+'月'+(+d)+'日（'+dow+'）';
+  renderCal();
+}
+
+function renderHrGrid(){
+  q('hr-grid').innerHTML=[1,2,3,4,5,6,7,8].map(h=>`<button class="hr-btn${h===pickedHour?' sel':''}" onclick="pickHour(${h})">${h}h</button>`).join('');
+}
+function pickHour(h){pickedHour=h;renderHrGrid()}
+
+function submitPaid(){
+  if(!pickedDate){showT('toast-paid','日付を選んでください','err');return}
+  const id=selId;
+  if(recs.find(r=>r.empId===id&&r.date===pickedDate&&r.type==='paid')){
+    showT('toast-paid','この日付はすでに有給申請済みです','warn');return;
+  }
+  const emp=emps.find(e=>e.id===id);
+  recs.push({id:'r'+Date.now(),empId:id,empName:emp?emp.name:'',date:pickedDate,
+    inTime:'',outTime:'',brkH:0,worked:pickedHour,otH:0,type:'paid',note:pickedHour+'h取得'});
+  save();closePaidModal();renderRec();updateMet(id);
+  showT('toast-tc','有給休暇を申請しました（'+pickedDate+' '+pickedHour+'h）');
+}
+
+function admSpec(type){
+  const id=q('spec-emp').value;
+  const date=q('spec-date').value||tDef;
+  if(!id){showT('toast-spec','従業員を選択してください','err');return}
+  if(recs.find(r=>r.empId===id&&r.date===date&&r.type===type)){
+    showT('toast-spec','この日付にすでに同種の記録があります','warn');return;
+  }
+  const emp=emps.find(e=>e.id===id);
+  const worked=type==='paid'?(emp?Math.round(emp.std/20*100)/100:8):0;
+  recs.push({id:'r'+Date.now(),empId:id,empName:emp?emp.name:'',date,
+    inTime:'',outTime:'',brkH:0,worked,otH:0,type,note:specLabel[type]});
+  save();renderAdmRec();renderRec();
+  showT('toast-spec',specLabel[type]+'を登録しました');
+}
+
+function renderRec(){
+  const ef=q('rec-emp').value,mf=q('rec-mon').value;
+  let data=recs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  if(ef!=='all')data=data.filter(r=>r.empId===ef);
+  if(mf)data=data.filter(r=>r.date.startsWith(mf));
+  const body=q('rec-body');
+  if(!data.length){body.innerHTML='<div class="empty">記録がありません</div>';return}
+  body.innerHTML=data.slice(0,60).map(r=>{
+    const timeDetail=r.inTime?`
+      <div class="rtime-box">
+        <span class="rtime">🟢 出勤 ${fmtT(r.inTime)}　→　🔴 退勤 ${fmtT(r.outTime)}</span>
+        <span class="rsub">休憩 ${r.brkH}h　｜　実労働 ${r.worked}h${r.otH>0?' ｜ 残業 +'+r.otH+'h':''}</span>
+      </div>`:
+      (r.note?`<div style="font-size:12px;color:var(--text2);margin-top:4px;padding:4px 8px;background:var(--bg2);border-radius:6px;border:1px solid var(--border)">${r.note}</div>`:'');
+    return `<div class="ri">
+      <div class="rt">
+        <div class="rn">${r.empName}${typeBdg[r.type]||''}<span style="font-size:11px;color:var(--text2);font-weight:400"> ${fmtD(r.inTime||r.date)}</span></div>
+        <div class="rh">${r.worked}h</div>
+      </div>
+      ${timeDetail}
+    </div>`;
+  }).join('');
+}
+
+function calcPay(){
+  const empId=q('pay-sel').value,month=q('pay-mon').value;
+  const div=q('pay-result');
+  if(!empId||!month){div.innerHTML='<div class="empty">従業員と対象月を選択してください</div>';return}
+  const emp=emps.find(e=>e.id===empId);if(!emp)return;
+  const mr=recs.filter(r=>r.empId===empId&&r.date.startsWith(month));
+  const normalH=mr.filter(r=>['normal','early','late'].includes(r.type)).reduce((s,r)=>s+(r.worked||0),0);
+  const otH=mr.reduce((s,r)=>s+(r.otH||0),0);
+  const paidDays=mr.filter(r=>r.type==='paid').length;
+  const paidH=mr.filter(r=>r.type==='paid').reduce((s,r)=>s+(r.worked||0),0);
+  const absentDays=mr.filter(r=>r.type==='absent').length;
+  const days=new Set(mr.map(r=>r.date)).size;
+  const totalH=Math.round((normalH+otH)*100)/100;
+  let base=0,otPay=0,paidPay=0;
+  if(emp.sal>0){
+    const dh=emp.sal/emp.std;
+    base=emp.sal;
+    if(absentDays>0)base=Math.round(base*(1-absentDays/20));
+    otPay=Math.round(otH*dh*1.25);
+    paidPay=Math.round(paidH*dh);
+  } else {
+    base=Math.round(normalH*emp.wage);
+    otPay=Math.round(otH*emp.wage*1.25);
+    paidPay=Math.round(paidH*emp.wage);
+  }
+  const gross=base+otPay+paidPay;
+  const wk=emp.wk||0;
+  const useHi=emp.hi&&wk>=30,usePi=emp.pi&&wk>=30,useEi=emp.ei&&wk>=20;
+  const hi=useHi?Math.round(gross*0.0495):0;
+  const pi=usePi?Math.round(gross*0.0916):0;
+  const ei=useEi?Math.round(gross*0.006):0;
+  const net=gross-(hi+pi+ei);
+  const idx=emps.findIndex(e=>e.id===empId);
+  let ins='';
+  [[useHi,'健康保険'],[usePi,'厚生年金'],[useEi,'雇用保険']].forEach(([ok,n])=>{
+    ins+=`<span class="ibadge ${ok?'iyes':'ino'}">${n} ${ok?'加入':'非該当'}</span>`;
+  });
+  div.innerHTML=`
+<div class="ph" style="background:${gc(idx)}">
+  <div class="pn">${emp.name}</div>
+  <div class="ps">${month} / ${days}日勤務 / 実労働${totalH}h / 有給${paidDays}日(${paidH}h) / 欠勤${absentDays}日</div>
+</div>
+<div style="margin-bottom:10px;line-height:2.2">${ins}</div>
+<div style="font-size:12px;color:var(--text2);margin-bottom:10px">週所定${wk}h → ${wk>=30?'社保・厚年・雇保 全加入':wk>=20?'雇用保険のみ対象':'全て非該当（週20h未満）'}</div>
+<div class="card" style="margin:0">
+  <div class="pr"><span class="pl">基本給</span><span class="pa">¥${base.toLocaleString()}</span></div>
+  ${otH>0?`<div class="pr"><span class="pl">残業手当（25%割増 / ${otH}h）</span><span class="pa">¥${otPay.toLocaleString()}</span></div>`:''}
+  ${paidDays>0?`<div class="pr"><span class="pl">有給手当（${paidDays}日 / ${paidH}h）</span><span class="pa">¥${paidPay.toLocaleString()}</span></div>`:''}
+  <div class="pr"><span class="pl" style="font-weight:600">総支給額</span><span class="pa" style="font-size:17px">¥${gross.toLocaleString()}</span></div>
+  ${useHi?`<div class="pr"><span class="pl">健康保険（4.95%）</span><span class="pa pded">- ¥${hi.toLocaleString()}</span></div>`:''}
+  ${usePi?`<div class="pr"><span class="pl">厚生年金（9.16%）</span><span class="pa pded">- ¥${pi.toLocaleString()}</span></div>`:''}
+  ${useEi?`<div class="pr"><span class="pl">雇用保険（0.6%）</span><span class="pa pded">- ¥${ei.toLocaleString()}</span></div>`:''}
+  ${!useHi&&!usePi&&!useEi?'<div class="pr"><span class="pl">社会保険控除</span><span class="pa" style="color:var(--text2)">非該当（控除なし）</span></div>':''}
+  <div class="pr"><span class="pl" style="font-size:17px;font-weight:700;color:var(--text)">手取り額</span><span class="ptot">¥${net.toLocaleString()}</span></div>
+</div>`;
+}
+
+function mk15(){
+  let s='';
+  for(let h=0;h<24;h++)for(let m=0;m<60;m+=15){
+    const v=h.toString().padStart(2,'0')+':'+m.toString().padStart(2,'0');
+    s+=`<option value="${v}">${v}</option>`;
+  }
+  return s;
+}
+
+function renderAdmRec(){
+  if(!isAdm)return;
+  const ef=q('adm-emp').value,mf=q('adm-mon').value;
+  let data=recs.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(ef!=='all')data=data.filter(r=>r.empId===ef);
+  if(mf)data=data.filter(r=>r.date.startsWith(mf));
+  const body=q('adm-rec');
+  if(!data.length){body.innerHTML='<div class="empty">記録がありません</div>';return}
+  body.innerHTML=data.slice(0,40).map(r=>`
+<div class="er">
+  <div class="erinfo">
+    <div class="erd">${r.empName} ${fmtD(r.inTime||r.date)}${typeBdg[r.type]||''}</div>
+    <div class="ers">${r.inTime?fmtT(r.inTime)+' → '+fmtT(r.outTime)+' / 実労働'+r.worked+'h':r.note||''}</div>
+  </div>
+  <button class="edit-btn" onclick="openEdit('${r.id}')">修正</button>
+</div>`).join('');
+}
+
+function openEdit(rid){
+  const r=recs.find(x=>x.id===rid);if(!r)return;
+  editId=rid;
+  const t15=mk15();
+  const inV=r.inTime?fmtT(r.inTime):'09:00';
+  const outV=r.outTime?fmtT(r.outTime):'18:00';
+  const brkOpts=[0,0.25,0.5,0.75,1,1.25,1.5,1.75,2].map(v=>`<option value="${v}"${r.brkH===v?' selected':''}>${v}h</option>`).join('');
+  const typeOpts=[['normal','通常出勤'],['paid','有給休暇'],['early','早退'],['late','遅刻'],['absent','欠勤'],['holiday','祝日休日'],['comp','振替休日']].map(([k,v])=>`<option value="${k}"${r.type===k?' selected':''}>${v}</option>`).join('');
+  q('edit-fields').innerHTML=`
+<div style="margin-bottom:12px"><label class="fl">種別</label><select class="tsel" id="e-type">${typeOpts}</select></div>
+<div class="g2" style="margin-bottom:12px">
+  <div><label class="fl">出勤（15分単位）</label><select class="tsel" id="e-in">${t15.replace('"'+inV+'"','"'+inV+'" selected')}</select></div>
+  <div><label class="fl">退勤（15分単位）</label><select class="tsel" id="e-out">${t15.replace('"'+outV+'"','"'+outV+'" selected')}</select></div>
+</div>
+<div style="margin-bottom:12px"><label class="fl">休憩時間</label><select class="tsel" id="e-brk">${brkOpts}</select></div>
+<div style="margin-bottom:14px"><label class="fl">修正メモ</label><input class="tsel" id="e-note" type="text" value="${r.note||''}" placeholder="修正理由など" style="height:46px;font-size:15px;padding:0 12px"></div>`;
+  q('edit-modal').classList.add('show');
+}
+
+function saveEdit(){
+  if(!editId)return;
+  const idx=recs.findIndex(r=>r.id===editId);if(idx<0)return;
+  const r=recs[idx];
+  const inV=q('e-in').value,outV=q('e-out').value;
+  const brkH=parseFloat(q('e-brk').value)||0;
+  const type=q('e-type').value,note=q('e-note').value;
+  const inISO=new Date(r.date+'T'+inV+':00').toISOString();
+  const outISO=new Date(r.date+'T'+outV+':00').toISOString();
+  const worked=Math.max(0,rndQ(diffH(inISO,outISO)-brkH));
+  const otH=worked>8?Math.round((worked-8)*100)/100:0;
+  recs[idx]={...r,inTime:inISO,outTime:outISO,brkH,worked,otH,type,note,edited:true};
+  save();closeEdit();renderAdmRec();renderRec();
+  showT('toast-tc','打刻を修正しました');
+}
+
+function deleteRec(){
+  if(!editId)return;
+  if(!confirm('この記録を完全に削除しますか？この操作は元に戻せません。'))return;
+  recs=recs.filter(r=>r.id!==editId);
+  save();closeEdit();renderAdmRec();renderRec();
+  showT('toast-tc','記録を削除しました');
+}
+
+function closeEdit(){q('edit-modal').classList.remove('show');editId=null;}
+
+function renderEmpList(){
+  const body=q('emp-list');if(!body)return;
+  if(!emps.length){body.innerHTML='<div class="empty">従業員がいません</div>';return}
+  body.innerHTML=emps.map((e,i)=>`
+<div class="ec">
+  <div class="av" style="background:${gc(i)}">${e.name.slice(0,1)}</div>
+  <div class="ei">
+    <div class="en">${e.name}</div>
+    <div class="ed">${e.role} / ${e.sal>0?'月給 ¥'+e.sal.toLocaleString():'時給 ¥'+e.wage} / 週${e.wk}h</div>
+    <div class="ed">${[e.hi&&'健保',e.pi&&'厚年',e.ei&&'雇保'].filter(Boolean).join(' / ')}</div>
+  </div>
+  <button class="del-btn-sm" onclick="delEmp('${e.id}')">削除</button>
+</div>`).join('');
+}
+
+function addEmp(){
+  const name=q('s-name').value.trim();
+  if(!name){showT('toast-emp','氏名を入力してください','err');return}
+  const wk=parseInt(q('s-wk').value)||40;
+  emps.push({id:'e'+Date.now(),name,role:q('s-role').value.trim()||'スタッフ',
+    wage:parseInt(q('s-wage').value)||1200,sal:parseInt(q('s-sal').value)||0,
+    std:parseInt(q('s-std').value)||160,wk,
+    hi:q('s-hi').checked&&wk>=30,pi:q('s-pi').checked&&wk>=30,ei:q('s-ei').checked&&wk>=20});
+  save();initSels();renderEmpList();renderEmpTiles();q('s-name').value='';
+  showT('toast-emp',name+' さんを追加しました');
+}
+
+function delEmp(id){
+  if(!confirm('削除しますか？'))return;
+  emps=emps.filter(e=>e.id!==id);
+  if(selId===id)selId='';
+  save();initSels();renderEmpList();renderEmpTiles();
+}
+
+function exportCSV(){
+  const ef=q('exp-emp').value,mf=q('exp-mon').value;
+  let data=recs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(ef!=='all')data=data.filter(r=>r.empId===ef);
+  if(mf)data=data.filter(r=>r.date.startsWith(mf));
+  if(!data.length){showT('toast-exp','データがありません','warn');return}
+  const bom='\uFEFF';
+  const hdr='日付,氏名,種別,出勤,退勤,休憩h,実労働h,残業h,メモ\n';
+  const rows=data.map(r=>[r.date,r.empName,specLabel[r.type]||'通常',r.inTime?fmtT(r.inTime):'',r.outTime?fmtT(r.outTime):'',r.brkH,r.worked,r.otH,r.note||''].join(',')).join('\n');
+  const blob=new Blob([bom+hdr+rows],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='勤務記録_'+(mf||'全期間')+'.csv';a.click();URL.revokeObjectURL(url);
+  showT('toast-exp','CSVをダウンロードしました');
+}
+
+function exportPDF(){
+  const ef=q('exp-emp').value,mf=q('exp-mon').value;
+  let data=recs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(ef!=='all')data=data.filter(r=>r.empId===ef);
+  if(mf)data=data.filter(r=>r.date.startsWith(mf));
+  if(!data.length){showT('toast-exp','データがありません','warn');return}
+  const empName=ef==='all'?'全従業員':(emps.find(e=>e.id===ef)||{}).name||'';
+  const totalH=Math.round(data.reduce((s,r)=>s+(r.worked||0),0)*10)/10;
+  const otTot=Math.round(data.reduce((s,r)=>s+(r.otH||0),0)*10)/10;
+  const paidD=data.filter(r=>r.type==='paid').length;
+  const rows=data.map(r=>`<tr><td>${r.date}</td><td>${r.empName}</td><td>${specLabel[r.type]||'通常'}</td><td>${r.inTime?fmtT(r.inTime):'-'}</td><td>${r.outTime?fmtT(r.outTime):'-'}</td><td>${r.brkH}h</td><td>${r.worked}h</td><td style="color:${r.otH>0?'#c0392b':'#333'}">${r.otH>0?'+'+r.otH+'h':'-'}</td></tr>`).join('');
+  const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>勤務記録 ${mf||'全期間'}</title>
+<style>body{font-family:-apple-system,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin-bottom:4px}.sub{font-size:13px;color:#666;margin-bottom:16px}.sum{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}.sb{background:#f0f4ff;border-radius:8px;padding:12px 18px;text-align:center}.v{font-size:22px;font-weight:700;color:#0c447c}.l{font-size:11px;color:#666;margin-top:2px}table{width:100%;border-collapse:collapse}th{background:#0c447c;color:#fff;padding:9px 8px;font-size:12px;text-align:left}td{padding:8px;font-size:12px;border-bottom:1px solid #eee}tr:nth-child(even){background:#f9f9f9}@media print{body{padding:12px}}</style></head>
+<body><h1>勤務記録レポート</h1><div class="sub">${empName} / ${mf||'全期間'} / 出力日: ${new Date().toLocaleDateString('ja-JP')}</div>
+<div class="sum"><div class="sb"><div class="v">${data.length}</div><div class="l">記録件数</div></div><div class="sb"><div class="v">${totalH}h</div><div class="l">総実労働</div></div><div class="sb"><div class="v">${otTot}h</div><div class="l">総残業</div></div><div class="sb"><div class="v">${paidD}日</div><div class="l">有給消化</div></div></div>
+<table><thead><tr><th>日付</th><th>氏名</th><th>種別</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実労働</th><th>残業</th></tr></thead><tbody>${rows}</tbody></table>
+<p style="font-size:11px;color:#888;margin-top:16px">※ ブラウザの印刷（Ctrl+P）→「PDFに保存」でPDF出力できます</p></body></html>`;
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const win=window.open(url,'_blank');
+  if(!win){const a=document.createElement('a');a.href=url;a.download='勤務記録_'+(mf||'全期間')+'.html';a.click();}
+  URL.revokeObjectURL(url);
+  showT('toast-exp','PDFレポートを開きました（印刷→PDFで保存）');
+}
+
+function shareApp(){
+  const url=window.location.href;
+  q('share-url').textContent=url;
+  q('share-area').style.display='block';
+  if(navigator.share)navigator.share({title:'勤怠管理システム',url}).catch(()=>{});
+}
+
+function copyUrl(){
+  const url=q('share-url').textContent;
+  navigator.clipboard.writeText(url)
+    .then(()=>showT('toast-exp','URLをコピーしました'))
+    .catch(()=>showT('toast-exp','上のURLをコピーしてください','warn'));
+}
+
+function togAdm(){
+  if(isAdm){
+    isAdm=false;q('adm-locked').style.display='block';q('adm-panel').style.display='none';
+    q('adm-st').textContent='ロック中';q('adm-btn').textContent='ロック解除';q('adm-pw').value='';
+  } else {
+    setTimeout(()=>q('adm-pw').focus(),100);
+  }
+}
+
+function loginAdm(){
+  if(q('adm-pw').value===admPw){
+    isAdm=true;q('adm-locked').style.display='none';q('adm-panel').style.display='block';
+    q('adm-st').textContent='解除中 🔓';q('adm-btn').textContent='ロック';
+    syncAdmSels();renderAdmRec();renderEmpList();calcPay();
+  } else {
+    alert('パスワードが違います');q('adm-pw').value='';q('adm-pw').focus();
+  }
+}
+
+function chgPw(){
+  const p1=q('pw1').value,p2=q('pw2').value;
+  if(!p1){showT('toast-adm','パスワードを入力してください','err');return}
+  if(p1!==p2){showT('toast-adm','パスワードが一致しません','err');return}
+  admPw=p1;save();q('pw1').value='';q('pw2').value='';
+  showT('toast-adm','パスワードを変更しました');
+}
+
+function tick(){
+  const n=new Date();
+  q('clk').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')+':'+n.getSeconds().toString().padStart(2,'0');
+  q('clkd').textContent=n.getFullYear()+'年'+(n.getMonth()+1)+'月'+n.getDate()+'日（'+'日月火水木金土'[n.getDay()]+'）';
+  if(selId&&sess[selId]&&sess[selId].in&&!sess[selId].out)updateMet(selId);
+}
+
+q('rec-mon').value=mDef;
+initSels();tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
